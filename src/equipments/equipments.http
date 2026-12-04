@@ -1,0 +1,57 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการทั้งหมด พร้อมแบ่งหน้า (คาดหวัง 200)
+GET {{host}}/equipments?page=1&limit=3
+
+### 2. กรองตาม type และ status พร้อมกัน (คาดหวัง 200)
+GET {{host}}/equipments?type=laptop&status=available
+
+### 3. ค้นหาจากชื่ออุปกรณ์แบบไม่แยกตัวพิมพ์ใหญ่เล็ก (คาดหวัง 200)
+GET {{host}}/equipments/search?q=sony
+
+### 4. อ่านข้อมูลรายตัว (คาดหวัง 200)
+GET {{host}}/equipments/1
+
+### 5. เพิ่มอุปกรณ์ใหม่ (คาดหวัง 201)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Logitech C922 Pro Webcam",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 200,
+  "year": 2567
+}
+
+### 6. แก้ไขสถานะอุปกรณ์ (คาดหวัง 200)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "status": "borrowed"
+}
+
+### 7. ลบอุปกรณ์ (คาดหวัง 204)
+DELETE {{host}}/equipments/11
+
+### 8. [เคสผิดพลาด 1] ส่ง type ไม่อยู่ในรายการที่กำหนด (คาดหวัง 400)
+GET {{host}}/equipments?type=tablet
+
+### 9. [เคสผิดพลาด 2] ส่ง status ไม่อยู่ในรายการที่กำหนด (คาดหวัง 400)
+GET {{host}}/equipments?status=broken
+
+### 10. [เคสผิดพลาด 3] สร้างข้อมูลโดย pricePerDay เกิน 5000 (คาดหวัง 400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "RED V-Raptor 8K",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 9000,
+  "year": 2568
+}
+
+### 11. [เคสผิดพลาด 4] เรียกดูรหัสที่ไม่มีอยู่ (คาดหวัง 404)
+GET {{host}}/equipments/99

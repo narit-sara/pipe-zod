@@ -1,0 +1,54 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการจองทั้งหมด พร้อมแบ่งหน้า (คาดหวัง 200)
+GET {{host}}/bookings?page=1&limit=3
+
+### 2. กรองตาม room และ date พร้อมกัน (คาดหวัง 200)
+GET {{host}}/bookings?room=R301&date=2026-12-05
+
+### 3. ค้นหาจากชื่อผู้จองแบบไม่แยกตัวพิมพ์ใหญ่เล็ก (คาดหวัง 200)
+GET {{host}}/bookings/search?q=ปวีณา
+
+### 4. อ่านรายการจองรายตัว (คาดหวัง 200)
+GET {{host}}/bookings/1
+
+### 5. สร้างรายการจองใหม่ (คาดหวัง 201)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookedBy": "นริศรา นาแพร่",
+  "date": "2026-12-11",
+  "startHour": 10,
+  "hours": 2
+}
+
+### 6. แก้ไขจำนวนชั่วโมงการจอง (คาดหวัง 200)
+PATCH {{host}}/bookings/1
+Content-Type: application/json
+
+{
+  "hours": 3
+}
+
+### 7. ลบรายการจอง (คาดหวัง 204)
+DELETE {{host}}/bookings/11
+
+### 8. [เคสผิดพลาด 1] รูปแบบ date ไม่ตรง YYYY-MM-DD (คาดหวัง 400)
+GET {{host}}/bookings?date=05-12-2026
+
+### 9. [เคสผิดพลาด 2] startHour อยู่นอกช่วง 8 ถึง 18 (คาดหวัง 400)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบจองนอกเวลา",
+  "date": "2026-12-12",
+  "startHour": 20,
+  "hours": 1
+}
+
+### 10. [เคสผิดพลาด 3] เรียกดูรหัสการจองที่ไม่มีอยู่ (คาดหวัง 404)
+GET {{host}}/bookings/99
