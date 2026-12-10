@@ -1,54 +1,99 @@
 @host = http://localhost:3000/v1
 
-### 1. อ่านรายการจองทั้งหมด พร้อมแบ่งหน้า (คาดหวัง 200)
-GET {{host}}/bookings?page=1&limit=3
+### 1. ดูรายการจองห้องทั้งหมด (สำเร็จ - 200)
+GET {{host}}/bookings?page=1&limit=5
 
-### 2. กรองตาม room และ date พร้อมกัน (คาดหวัง 200)
-GET {{host}}/bookings?room=R301&date=2026-12-05
+### 2. กรองตามห้องและวันที่ (สำเร็จ - 200)
+GET {{host}}/bookings?room=R301&date=2026-12-15
 
-### 3. ค้นหาจากชื่อผู้จองแบบไม่แยกตัวพิมพ์ใหญ่เล็ก (คาดหวัง 200)
-GET {{host}}/bookings/search?q=ปวีณา
+### 3. ค้นหารายการจอง (สำเร็จ - 200)
+GET {{host}}/bookings/search?q=R301
 
-### 4. อ่านรายการจองรายตัว (คาดหวัง 200)
+### 4. ดูรายการจองตามรหัส (สำเร็จ - 200)
 GET {{host}}/bookings/1
 
-### 5. สร้างรายการจองใหม่ (คาดหวัง 201)
+### 5. จองห้องใหม่ และทดสอบตัด id ส่วนเกินทิ้ง (สำเร็จ - 201)
 POST {{host}}/bookings
 Content-Type: application/json
 
 {
-  "room": "R302",
-  "bookedBy": "นริศรา นาแพร่",
-  "date": "2026-12-11",
+  "id": 777,
+  "room": "R301",
+  "bookedBy": "นริศรา",
+  "date": "2026-12-15",
   "startHour": 10,
   "hours": 2
 }
 
-### 6. แก้ไขจำนวนชั่วโมงการจอง (คาดหวัง 200)
+### 6. แก้ไขข้อมูลการจอง (สำเร็จ - 200)
 PATCH {{host}}/bookings/1
 Content-Type: application/json
 
 {
-  "hours": 3
+  "hours": 2
 }
 
-### 7. ลบรายการจอง (คาดหวัง 204)
-DELETE {{host}}/bookings/11
+### 7. ลบรายการจอง (สำเร็จ - 204)
+DELETE {{host}}/bookings/10
 
-### 8. [เคสผิดพลาด 1] รูปแบบ date ไม่ตรง YYYY-MM-DD (คาดหวัง 400)
-GET {{host}}/bookings?date=05-12-2026
+### --- กรณีทดสอบส่งข้อมูลผิดพลาด (ไม่น้อยกว่า 6 กรณี) ---
 
-### 9. [เคสผิดพลาด 2] startHour อยู่นอกช่วง 8 ถึง 18 (คาดหวัง 400)
+### ผิดกรณีที่ 1: Query page เป็น 0 และ limit เกิน 50 (400)
+GET {{host}}/bookings?page=0&limit=100
+
+### ผิดกรณีที่ 2: Query room ไม่อยู่ในรายการที่กำหนด (400)
+GET {{host}}/bookings?room=R999
+
+### ผิดกรณีที่ 3: Query date รูปแบบผิดหรือไม่ใช่วันที่จริง (400)
+GET {{host}}/bookings?date=2026-02-31
+
+### ผิดกรณีที่ 4: POST วันที่ไม่มีอยู่จริงตามปฏิทิน (2026-02-31) (400)
 POST {{host}}/bookings
 Content-Type: application/json
 
 {
   "room": "R301",
-  "bookedBy": "ทดสอบจองนอกเวลา",
-  "date": "2026-12-12",
-  "startHour": 20,
-  "hours": 1
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-02-31",
+  "startHour": 9,
+  "hours": 2
 }
 
-### 10. [เคสผิดพลาด 3] เรียกดูรหัสการจองที่ไม่มีอยู่ (คาดหวัง 404)
-GET {{host}}/bookings/99
+### ผิดกรณีที่ 5: POST ผิดกฎข้ามเขตข้อมูล startHour + hours เกิน 20 นาฬิกา (18 + 3 = 21) (400)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R401",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-20",
+  "startHour": 18,
+  "hours": 3
+}
+
+### ผิดกรณีที่ 6: POST ชั่วโมง/ชั่วโมงจองผิดขอบเขต (startHour ต่ำกว่า 8, hours เกิน 4) (400)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-20",
+  "startHour": 6,
+  "hours": 5
+}
+
+### ผิดกรณีที่ 7: PATCH ส่ง Body ว่าง {} (400)
+PATCH {{host}}/bookings/1
+Content-Type: application/json
+
+{}
+
+### ผิดกรณีที่ 8: PATCH แอบส่งเขตข้อมูลส่วนเกิน id เข้ามา (Mass Assignment) (400)
+PATCH {{host}}/bookings/1
+Content-Type: application/json
+
+{
+  "id": 99,
+  "hours": 1
+}

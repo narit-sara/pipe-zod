@@ -1,30 +1,31 @@
 @host = http://localhost:3000/v1
 
-### 1. อ่านรายการอาหารทั้งหมด พร้อมแบ่งหน้า (คาดหวัง 200)
-GET {{host}}/menus?page=1&limit=4
+### 1. ดูรายการอาหารทั้งหมด (สำเร็จ - 200)
+GET {{host}}/menus?page=1&limit=5
 
-### 2. กรองตาม shop และ maxPrice พร้อมกัน (คาดหวัง 200)
-GET {{host}}/menus?shop=ครัวป้าแจ๋ว&maxPrice=60
+### 2. กรองตามหมวดหมู่และราคาสูงสุด (สำเร็จ - 200)
+GET {{host}}/menus?category=rice&maxPrice=60
 
-### 3. ค้นหาจากชื่ออาหารหรือชื่อร้าน (คาดหวัง 200)
-GET {{host}}/menus/search?q=ลุงพล
+### 3. ค้นหาเมนูอาหาร (สำเร็จ - 200)
+GET {{host}}/menus/search?q=กะเพรา
 
-### 4. อ่านรายการอาหารรายตัว (คาดหวัง 200)
+### 4. ดูเมนูตามรหัส (สำเร็จ - 200)
 GET {{host}}/menus/1
 
-### 5. เพิ่มเมนูอาหารใหม่ (คาดหวัง 201)
+### 5. เพิ่มเมนูใหม่ และทดสอบตัด id ส่วนเกินทิ้ง (สำเร็จ - 201, ได้ id: 11)
 POST {{host}}/menus
 Content-Type: application/json
 
 {
+  "id": 888,
   "name": "ข้าวไข่เจียวหมูสับ",
   "shop": "ครัวป้าแจ๋ว",
   "category": "rice",
-  "price": 35,
+  "price": 40,
   "spicyLevel": 0
 }
 
-### 6. แก้ไขราคาอาหาร (คาดหวัง 200)
+### 6. แก้ไขข้อมูลเมนู (สำเร็จ - 200)
 PATCH {{host}}/menus/1
 Content-Type: application/json
 
@@ -32,26 +33,58 @@ Content-Type: application/json
   "price": 60
 }
 
-### 7. ลบรายการอาหาร (คาดหวัง 204)
-DELETE {{host}}/menus/11
+### 7. ลบเมนู (สำเร็จ - 204)
+DELETE {{host}}/menus/10
 
-### 8. [เคสผิดพลาด 1] ส่ง maxPrice ติดลบ (คาดหวัง 400)
+### --- กรณีทดสอบส่งข้อมูลผิดพลาด (ไม่น้อยกว่า 6 กรณี) ---
+
+### ผิดกรณีที่ 1: Query page เป็น 0 และ limit เกิน 50 (400)
+GET {{host}}/menus?page=0&limit=100
+
+### ผิดกรณีที่ 2: Query category ไม่อยู่ในรายการที่กำหนด (400)
+GET {{host}}/menus?category=steak
+
+### ผิดกรณีที่ 3: Query maxPrice ติดลบหรือไม่ใช่จำนวนเต็ม (400)
 GET {{host}}/menus?maxPrice=-10
 
-### 9. [เคสผิดพลาด 2] ส่ง maxPrice ไม่ใช่จำนวนเต็ม (คาดหวัง 400)
-GET {{host}}/menus?maxPrice=abc
+### ผิดกรณีที่ 4: ค้นหาโดยส่งคำค้นว่าง (400)
+GET {{host}}/menus/search?q=
 
-### 10. [เคสผิดพลาด 3] สร้างเมนูโดย spicyLevel เกิน 5 (คาดหวัง 400)
+### ผิดกรณีที่ 5: POST ข้อมูลผิดขอบเขต (price ต่ำกว่า 10, spicyLevel เกิน 5) (400)
 POST {{host}}/menus
 Content-Type: application/json
 
 {
-  "name": "ส้มตำพริก 100 เม็ด",
+  "name": "ต้มยำเผ็ดนรก",
   "shop": "ครัวป้าแจ๋ว",
   "category": "rice",
-  "price": 50,
-  "spicyLevel": 10
+  "price": 5,
+  "spicyLevel": 9
 }
 
-### 11. [เคสผิดพลาด 4] เรียกดูรหัสเมนูที่ไม่มีอยู่ (คาดหวัง 404)
-GET {{host}}/menus/99
+### ผิดกรณีที่ 6: POST ผิดกฎข้ามเขตข้อมูล category เป็น drink แต่ spicyLevel ไม่ใช่ 0 (400)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ชานมไข่มุกพริกป่น",
+  "shop": "ร้านน้ำป้าติ๋ม",
+  "category": "drink",
+  "price": 35,
+  "spicyLevel": 3
+}
+
+### ผิดกรณีที่ 7: PATCH ส่ง Body ว่าง {} (400)
+PATCH {{host}}/menus/1
+Content-Type: application/json
+
+{}
+
+### ผิดกรณีที่ 8: PATCH แอบส่งเขตข้อมูลส่วนเกิน id เข้ามา (Mass Assignment) (400)
+PATCH {{host}}/menus/1
+Content-Type: application/json
+
+{
+  "id": 99,
+  "price": 70
+}

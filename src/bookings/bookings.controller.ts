@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,10 +11,17 @@ import {
   Query,
 } from '@nestjs/common';
 import { BookingsService } from './bookings.service.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
-
-const MAX_LIMIT = 50;
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import {
+  CreateBookingSchema,
+  UpdateBookingSchema,
+  QueryBookingsSchema,
+  SearchBookingsSchema,
+  type CreateBookingDto,
+  type UpdateBookingDto,
+  type QueryBookingsDto,
+  type SearchBookingsDto,
+} from './schemas/booking.schema.js';
 
 @Controller({ path: 'bookings', version: '1' })
 export class BookingsController {
@@ -23,28 +29,21 @@ export class BookingsController {
 
   @Get()
   findAll(
-    @Query('room') room?: string,
-    @Query('date') date?: string,
-    @Query('page') page = '1',
-    @Query('limit') limit = '10',
+    @Query(new ZodValidationPipe(QueryBookingsSchema)) query: QueryBookingsDto,
   ) {
-    const pageNumber = Number(page);
-    const limitNumber = Number(limit);
-    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-      throw new BadRequestException('page ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป');
-    }
-    if (!Number.isInteger(limitNumber) || limitNumber < 1 || limitNumber > MAX_LIMIT) {
-      throw new BadRequestException(`limit ต้องเป็นจำนวนเต็มระหว่าง 1 ถึง ${MAX_LIMIT}`);
-    }
-    return this.bookingsService.findAll(room, date, pageNumber, limitNumber);
+    return this.bookingsService.findAll(
+      query.room,
+      query.date,
+      query.page,
+      query.limit,
+    );
   }
 
   @Get('search')
-  search(@Query('q') q?: string) {
-    if (!q || q.trim() === '') {
-      throw new BadRequestException('ต้องระบุคำค้น q ใน Query String');
-    }
-    return { data: this.bookingsService.search(q) };
+  search(
+    @Query(new ZodValidationPipe(SearchBookingsSchema)) query: SearchBookingsDto,
+  ) {
+    return { data: this.bookingsService.search(query.q) };
   }
 
   @Get(':id')
@@ -53,12 +52,17 @@ export class BookingsController {
   }
 
   @Post()
-  create(@Body() dto: CreateBookingDto) {
+  create(
+    @Body(new ZodValidationPipe(CreateBookingSchema)) dto: CreateBookingDto,
+  ) {
     return this.bookingsService.create(dto);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateBookingDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(UpdateBookingSchema)) dto: UpdateBookingDto,
+  ) {
     return this.bookingsService.update(id, dto);
   }
 

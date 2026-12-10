@@ -1,57 +1,90 @@
 @host = http://localhost:3000/v1
 
-### 1. อ่านรายการทั้งหมด พร้อมแบ่งหน้า (คาดหวัง 200)
-GET {{host}}/equipments?page=1&limit=3
+### 1. ดูรายการอุปกรณ์ทั้งหมด (สำเร็จ - 200)
+GET {{host}}/equipments?page=1&limit=5
 
-### 2. กรองตาม type และ status พร้อมกัน (คาดหวัง 200)
+### 2. กรองตามประเภทและสถานะ (สำเร็จ - 200)
 GET {{host}}/equipments?type=laptop&status=available
 
-### 3. ค้นหาจากชื่ออุปกรณ์แบบไม่แยกตัวพิมพ์ใหญ่เล็ก (คาดหวัง 200)
-GET {{host}}/equipments/search?q=sony
+### 3. ค้นหาอุปกรณ์ (สำเร็จ - 200)
+GET {{host}}/equipments/search?q=Sony
 
-### 4. อ่านข้อมูลรายตัว (คาดหวัง 200)
+### 4. ดูอุปกรณ์ตามรหัส (สำเร็จ - 200)
 GET {{host}}/equipments/1
 
-### 5. เพิ่มอุปกรณ์ใหม่ (คาดหวัง 201)
+### 5. เพิ่มอุปกรณ์ใหม่ และทดสอบตัด id ส่วนเกินทิ้ง (สำเร็จ - 201, ได้ id: 11)
 POST {{host}}/equipments
 Content-Type: application/json
 
 {
-  "name": "Logitech C922 Pro Webcam",
+  "id": 999,
+  "name": "DJI Osmo Pocket 3",
   "type": "camera",
   "status": "available",
-  "pricePerDay": 200,
-  "year": 2567
+  "pricePerDay": 450,
+  "year": 2568
 }
 
-### 6. แก้ไขสถานะอุปกรณ์ (คาดหวัง 200)
+### 6. แก้ไขข้อมูลอุปกรณ์ (สำเร็จ - 200)
 PATCH {{host}}/equipments/1
 Content-Type: application/json
 
 {
-  "status": "borrowed"
+  "pricePerDay": 550
 }
 
-### 7. ลบอุปกรณ์ (คาดหวัง 204)
-DELETE {{host}}/equipments/11
+### 7. ลบอุปกรณ์ (สำเร็จ - 204)
+DELETE {{host}}/equipments/10
 
-### 8. [เคสผิดพลาด 1] ส่ง type ไม่อยู่ในรายการที่กำหนด (คาดหวัง 400)
-GET {{host}}/equipments?type=tablet
+### --- กรณีทดสอบส่งข้อมูลผิดพลาด (ไม่น้อยกว่า 6 กรณี) ---
 
-### 9. [เคสผิดพลาด 2] ส่ง status ไม่อยู่ในรายการที่กำหนด (คาดหวัง 400)
-GET {{host}}/equipments?status=broken
+### ผิดกรณีที่ 1: Query page เป็น 0 และ limit เกิน 50 (400)
+GET {{host}}/equipments?page=0&limit=100
 
-### 10. [เคสผิดพลาด 3] สร้างข้อมูลโดย pricePerDay เกิน 5000 (คาดหวัง 400)
+### ผิดกรณีที่ 2: Query type ไม่อยู่ในรายการที่กำหนด (400)
+GET {{host}}/equipments?type=drone
+
+### ผิดกรณีที่ 3: ค้นหาโดยไม่ส่งคำค้นหรือส่งค่าว่าง (400)
+GET {{host}}/equipments/search?q=
+
+### ผิดกรณีที่ 4: POST ข้อมูลผิดขอบเขต (name ว่าง, pricePerDay เกิน 5000, year ต่ำกว่า 2550) (400)
 POST {{host}}/equipments
 Content-Type: application/json
 
 {
-  "name": "RED V-Raptor 8K",
+  "name": "   ",
   "type": "camera",
   "status": "available",
   "pricePerDay": 9000,
-  "year": 2568
+  "year": 2540
 }
 
-### 11. [เคสผิดพลาด 4] เรียกดูรหัสที่ไม่มีอยู่ (คาดหวัง 404)
-GET {{host}}/equipments/99
+### ผิดกรณีที่ 5: POST ผิดกฎข้ามเขตข้อมูล status เป็น repair แต่ pricePerDay ไม่ใช่ 0 (400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "กล้องส่งซ่อม",
+  "type": "camera",
+  "status": "repair",
+  "pricePerDay": 300,
+  "year": 2567
+}
+
+### ผิดกรณีที่ 6: PATCH ส่ง Body ว่าง {} (400)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{}
+
+### ผิดกรณีที่ 7: PATCH แอบส่งเขตข้อมูลส่วนเกิน id เข้ามา (Mass Assignment) (400)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "id": 99,
+  "pricePerDay": 400
+}
+
+### ผิดกรณีที่ 8: ส่ง id ใน Path ไม่ใช่ตัวเลข (ParseIntPipe - 400)
+GET {{host}}/equipments/abc
